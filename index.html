@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI腹囲リスク推定ツール</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .gradient-bar { transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+  .pointer-anim { transition: left 0.6s cubic-bezier(.4,0,.2,1); }
+  input[type=range] { accent-color: #10b981; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 to-blue-950 text-white min-h-screen">
+<div class="max-w-3xl mx-auto px-4 py-10">
+  <h1 class="text-3xl font-bold text-center text-sky-300 mb-2">⚕️ BMI・腹囲リスク推定ツール</h1>
+  <p class="text-center text-gray-400 mb-8 text-sm">身長・体重・腹囲から健康リスクを即時判定</p>
+
+  <!-- 入力パネル -->
+  <div class="bg-slate-800 rounded-2xl p-6 mb-8 shadow-xl">
+    <h2 class="text-lg font-semibold text-sky-200 mb-5">📋 あなたの情報を入力</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+      <div>
+        <label class="block text-sm text-gray-400 mb-1" for="inp-sex">性別</label>
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="sex" value="male" id="inp-sex" checked aria-label="男性" class="accent-sky-500"> 男性
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="sex" value="female" aria-label="女性" class="accent-sky-500"> 女性
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm text-gray-400 mb-1" for="inp-age">年齢</label>
+        <div class="flex items-center gap-3">
+          <input id="inp-age" type="range" min="15" max="90" value="35" aria-label="年齢スライダー" class="flex-1">
+          <span id="age-display" class="w-16 text-right text-sky-300 font-bold text-lg">35歳</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm text-gray-400 mb-1" for="inp-height">身長 (cm)</label>
+        <div class="flex items-center gap-3">
+          <input id="inp-height" type="range" min="140" max="200" value="170" aria-label="身長スライダー" class="flex-1">
+          <span id="height-display" class="w-16 text-right text-sky-300 font-bold text-lg">170cm</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm text-gray-400 mb-1" for="inp-weight">体重 (kg)</label>
+        <div class="flex items-center gap-3">
+          <input id="inp-weight" type="range" min="30" max="150" value="65" aria-label="体重スライダー" class="flex-1">
+          <span id="weight-display" class="w-16 text-right text-sky-300 font-bold text-lg">65kg</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm text-gray-400 mb-1" for="inp-waist">腹囲 (cm)</label>
+        <div class="flex items-center gap-3">
+          <input id="inp-waist" type="range" min="50" max="140" value="80" aria-label="腹囲スライダー" class="flex-1">
+          <span id="waist-display" class="w-16 text-right text-sky-300 font-bold text-lg">80cm</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 結果パネル -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+
+    <!-- BMI -->
+    <div class="bg-slate-800 rounded-2xl p-6 shadow-xl">
+      <h3 class="text-lg font-semibold text-sky-200 mb-3">BMI 判定</h3>
+      <div class="text-5xl font-extrabold text-center my-4" id="bmi-value">22.5</div>
+      <div class="text-center text-lg font-semibold mb-4" id="bmi-label">普通体重</div>
+
+      <!-- BMIカラーバー -->
+      <div class="relative mb-2">
+        <div class="h-5 rounded-full overflow-hidden flex">
+          <div class="bg-blue-400" style="width:13%"></div>
+          <div class="bg-green-400" style="width:27%"></div>
+          <div class="bg-yellow-400" style="width:15%"></div>
+          <div class="bg-orange-400" style="width:15%"></div>
+          <div class="bg-red-500" style="width:30%"></div>
+        </div>
+        <div id="bmi-pointer" class="pointer-anim absolute top-0 w-1 h-5 bg-white rounded-full shadow-lg" style="left:30%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-gray-400 mb-4">
+        <span>低体重<br>&lt;18.5</span>
+        <span class="text-center">普通<br>18.5-25</span>
+        <span class="text-center">過体重<br>25-30</span>
+        <span class="text-right">肥満<br>&gt;30</span>
+      </div>
+
+      <div class="bg-slate-700 rounded-xl p-3 text-sm">
+        <div class="flex justify-between"><span class="text-gray-400">理想体重:</span><span id="ideal-weight" class="font-semibold text-green-400"></span></div>
+        <div class="flex justify-between mt-1"><span class="text-gray-400">適正BMI範囲:</span><span class="text-gray-300">18.5 – 24.9</span></div>
+        <div class="flex justify-between mt-1"><span class="text-gray-400">増減目安:</span><span id="weight-diff" class="font-semibold"></span></div>
+      </div>
+    </div>
+
+    <!-- 腹囲リスク -->
+    <div class="bg-slate-800 rounded-2xl p-6 shadow-xl">
+      <h3 class="text-lg font-semibold text-sky-200 mb-3">腹囲リスク判定</h3>
+      <div class="text-5xl font-extrabold text-center my-4" id="waist-value">80cm</div>
+      <div class="text-center text-lg font-semibold mb-4" id="waist-label">基準値以下</div>
+
+      <!-- 腹囲バー -->
+      <div class="relative mb-2">
+        <div class="h-5 rounded-full overflow-hidden flex">
+          <div class="bg-green-400" style="width:55%"></div>
+          <div class="bg-yellow-400" style="width:20%"></div>
+          <div class="bg-red-500" style="width:25%"></div>
+        </div>
+        <div id="waist-pointer" class="pointer-anim absolute top-0 w-1 h-5 bg-white rounded-full shadow-lg" style="left:40%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-gray-400 mb-4">
+        <span>安全域</span><span>要注意</span><span>メタボ疑い</span>
+      </div>
+
+      <div class="bg-slate-700 rounded-xl p-3 text-sm space-y-1">
+        <div class="flex justify-between"><span class="text-gray-400">判定基準 (男性):</span><span class="text-gray-300">85cm未満</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">判定基準 (女性):</span><span class="text-gray-300">90cm未満</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">内臓脂肪面積目安:</span><span class="text-gray-300">100cm²未満</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 年齢・性別別目安 -->
+  <div class="bg-slate-800 rounded-2xl p-6 shadow-xl">
+    <h3 class="text-lg font-semibold text-sky-200 mb-4">📋 年齢・性別別 BMI目安表</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-gray-400 border-b border-slate-600">
+            <th class="py-2 text-left">年齢層</th>
+            <th class="py-2 text-center">推奨BMI（男性）</th>
+            <th class="py-2 text-center">推奨BMI（女性）</th>
+            <th class="py-2 text-center">腹囲基準 M/F</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-700" id="age-table">
+          <tr><td class="py-2 text-gray-300">18〜29歳</td><td class="py-2 text-center">20.0–25.0</td><td class="py-2 text-center">18.5–24.0</td><td class="py-2 text-center">85 / 90</td></tr>
+          <tr><td class="py-2 text-gray-300">30〜49歳</td><td class="py-2 text-center">21.0–25.0</td><td class="py-2 text-center">19.0–24.9</td><td class="py-2 text-center">85 / 90</td></tr>
+          <tr><td class="py-2 text-gray-300">50〜69歳</td><td class="py-2 text-center">21.5–25.0</td><td class="py-2 text-center">20.0–24.9</td><td class="py-2 text-center">85 / 90</td></tr>
+          <tr><td class="py-2 text-gray-300">70歳以上</td><td class="py-2 text-center">21.5–27.5</td><td class="py-2 text-center">21.5–27.5</td><td class="py-2 text-center">85 / 90</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-gray-500 mt-3">※ 本ツールは参考値です。正確な健康診断は医療機関でお受けください。</p>
+  </div>
+</div>
+
+<script>
+function getSex() { return document.querySelector('input[name="sex"]:checked').value; }
+
+function calcBmi(height, weight) { return weight / ((height/100)**2); }
+
+function bmiClass(bmi) {
+  if (bmi < 18.5) return { label:'低体重', color:'text-blue-400', risk:'低' };
+  if (bmi < 25)   return { label:'普通体重', color:'text-green-400', risk:'正常' };
+  if (bmi < 30)   return { label:'過体重', color:'text-yellow-400', risk:'中' };
+  if (bmi < 35)   return { label:'肥満（1度）', color:'text-orange-400', risk:'高' };
+  if (bmi < 40)   return { label:'肥満（2度）', color:'text-red-400', risk:'高' };
+  if (bmi < 45)   return { label:'肥満（3度）', color:'text-red-500', risk:'非常に高' };
+  return { label:'肥満（4度）', color:'text-red-600', risk:'極めて高' };
+}
+
+function bmiPosPct(bmi) {
+  // map 10-50 → 0-100%
+  const clamped = Math.min(Math.max(bmi, 10), 50);
+  return ((clamped - 10) / 40) * 100;
+}
+
+function waistPosPct(waist, sex) {
+  const max = 130, min = 50;
+  return ((Math.min(Math.max(waist, min), max) - min) / (max - min)) * 100;
+}
+
+function update() {
+  const sex = getSex();
+  const age = parseInt(document.getElementById('inp-age').value);
+  const height = parseInt(document.getElementById('inp-height').value);
+  const weight = parseInt(document.getElementById('inp-weight').value);
+  const waist = parseInt(document.getElementById('inp-waist').value);
+
+  document.getElementById('age-display').textContent = age + '歳';
+  document.getElementById('height-display').textContent = height + 'cm';
+  document.getElementById('weight-display').textContent = weight + 'kg';
+  document.getElementById('waist-display').textContent = waist + 'cm';
+
+  const bmi = calcBmi(height, weight);
+  const cls = bmiClass(bmi);
+  document.getElementById('bmi-value').textContent = bmi.toFixed(1);
+  const bmiLabel = document.getElementById('bmi-label');
+  bmiLabel.textContent = cls.label;
+  bmiLabel.className = 'text-center text-lg font-semibold mb-4 ' + cls.color;
+
+  // BMIポインター (10〜50 → 0〜100%)
+  const bmiPct = bmiPosPct(bmi);
+  document.getElementById('bmi-pointer').style.left = Math.max(0, Math.min(99, bmiPct)) + '%';
+
+  // 理想体重
+  const idealW = (22.5 * (height/100)**2).toFixed(1);
+  document.getElementById('ideal-weight').textContent = idealW + ' kg';
+  const diff = (weight - parseFloat(idealW)).toFixed(1);
+  const diffEl = document.getElementById('weight-diff');
+  if (diff > 0) {
+    diffEl.textContent = '-' + diff + ' kg 必要';
+    diffEl.className = 'font-semibold text-orange-400';
+  } else if (diff < 0) {
+    diffEl.textContent = '+' + Math.abs(diff) + ' kg 増加推奨';
+    diffEl.className = 'font-semibold text-blue-400';
+  } else {
+    diffEl.textContent = '理想体重です';
+    diffEl.className = 'font-semibold text-green-400';
+  }
+
+  // 腹囲
+  const waistLimit = sex === 'male' ? 85 : 90;
+  const waistEl = document.getElementById('waist-value');
+  waistEl.textContent = waist + 'cm';
+  const waistLabel = document.getElementById('waist-label');
+  if (waist < waistLimit - 5) {
+    waistLabel.textContent = '安全域';
+    waistLabel.className = 'text-center text-lg font-semibold mb-4 text-green-400';
+  } else if (waist < waistLimit) {
+    waistLabel.textContent = '要注意域';
+    waistLabel.className = 'text-center text-lg font-semibold mb-4 text-yellow-400';
+  } else {
+    waistLabel.textContent = 'メタボリスク あり';
+    waistLabel.className = 'text-center text-lg font-semibold mb-4 text-red-400';
+  }
+
+  const waistPct = waistPosPct(waist, sex);
+  document.getElementById('waist-pointer').style.left = Math.max(0, Math.min(99, waistPct)) + '%';
+}
+
+['inp-age','inp-height','inp-weight','inp-waist'].forEach(id => {
+  document.getElementById(id).addEventListener('input', update);
+});
+document.querySelectorAll('input[name="sex"]').forEach(r => r.addEventListener('change', update));
+update();
+</script>
+</body>
+</html>
